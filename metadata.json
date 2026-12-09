@@ -1,0 +1,6 @@
+{
+  "name": "EkskulPro",
+  "description": "Panel Pembina Terpadu untuk manajemen ekstrakurikuler lintas sekolah, absensi & log latihan, program kerja timeline, dan generator laporan semester.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

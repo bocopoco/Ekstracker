@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generator Laporan &amp; Preview — EkskulPro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c9dc49ce28e257a1===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#D3F3DA',
+        'on-success-container': '#0A3817',
+        'warning': '#854D0E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#003441',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F4C5C',
+        'light-on-primary-container': '#DCF5FF',
+        'light-secondary': '#4E6168',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CFE3EB',
+        'light-on-secondary-container': '#21333A',
+        'light-tertiary': '#643E14',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCBE',
+        'light-on-tertiary-container': '#2C1600',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FA',
+        'light-on-background': '#191C1D',
+        'light-surface': '#F9F9FA',
+        'light-surface-dim': '#D9DADB',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F5',
+        'light-surface-container': '#EDEEEF',
+        'light-surface-container-high': '#E7E8E9',
+        'light-surface-container-highest': '#E1E2E4',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DCE4E7',
+        'light-on-surface-variant': '#40484B',
+        'light-outline': '#70787C',
+        'light-outline-variant': '#C0C8CB',
+        'light-inverse-surface': '#2E3132',
+        'light-inverse-on-surface': '#F0F1F2',
+        'light-inverse-primary': '#9ACEE1',
+        'dark-primary': '#9ACEE1',
+        'dark-on-primary': '#003542',
+        'dark-primary-container': '#0F4C5C',
+        'dark-on-primary-container': '#DCF5FF',
+        'dark-secondary': '#B6CAD2',
+        'dark-on-secondary': '#21333A',
+        'dark-secondary-container': '#394C53',
+        'dark-on-secondary-container': '#E0F4FD',
+        'dark-tertiary': '#F3BC87',
+        'dark-on-tertiary': '#492901',
+        'dark-tertiary-container': '#623D13',
+        'dark-on-tertiary-container': '#FFDCBE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111415',
+        'dark-on-background': '#E1E2E4',
+        'dark-surface': '#111415',
+        'dark-surface-dim': '#111415',
+        'dark-surface-bright': '#37393B',
+        'dark-surface-container-lowest': '#0C0F10',
+        'dark-surface-container-low': '#191C1D',
+        'dark-surface-container': '#1D2021',
+        'dark-surface-container-high': '#282A2B',
+        'dark-surface-container-highest': '#333536',
+        'dark-on-surface': '#E1E2E4',
+        'dark-surface-variant': '#40484B',
+        'dark-on-surface-variant': '#C0C8CB',
+        'dark-outline': '#8A9295',
+        'dark-outline-variant': '#40484B',
+        'dark-inverse-surface': '#E1E2E4',
+        'dark-inverse-on-surface': '#2E3132',
+        'dark-inverse-primary': '#306576',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar Navigasi Utama (Identik dengan Shell) -->
+    <aside class="w-full lg:w-[260px] lg:min-h-screen shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between p-gutter-md gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm pt-gutter-xs">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-lg text-light-on-surface leading-tight" data-design-text-token="title-lg">EkskulPro</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Panel Pembina Terpadu</span>
+          </div>
+        </div>
+
+        <div class="bg-light-surface-container-low border border-light-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Konteks Sekolah</span>
+          <button type="button" class="w-full flex items-center justify-between gap-gutter-xs text-left font-label text-label-lg text-light-on-surface">
+            <span data-design-text-token="label-lg">SMPN 1 Nusantara</span>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-outline" data-design-text-token="label-sm">Workspace</span>
+            <a href="../dashboard-pembina/DashboardPembina.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">apartment</span>
+              <span data-design-text-token="label-lg">Sekolah Saya</span>
+            </a>
+            <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">workspaces</span>
+              <span data-design-text-token="label-lg">Semua Ekstrakurikuler</span>
+            </a>
+            <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+              <span data-design-text-token="label-lg">Kalender Kegiatan</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-outline" data-design-text-token="label-sm">Manajemen Ekskul</span>
+            <a href="../program-kerja/ProgramKerjaTimeline.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_note</span>
+              <span data-design-text-token="label-lg">Program Kerja</span>
+            </a>
+            <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+              <span data-design-text-token="label-lg">Daftar Anggota</span>
+            </a>
+            <a href="../absensi-log/AbsensiLogLatihan.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+              <span data-design-text-token="label-lg">Absensi &amp; Log Latihan</span>
+            </a>
+            <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assessment</span>
+              <span data-design-text-token="label-lg">Penilaian &amp; Capaian</span>
+            </a>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="px-gutter-sm font-label text-label-sm text-light-outline" data-design-text-token="label-sm">Administrasi</span>
+            <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">description</span>
+              <span data-design-text-token="label-lg">Generate Laporan</span>
+            </a>
+            <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-lg">Arsip Dokumen</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-light-outline-variant flex items-center gap-gutter-sm px-gutter-xs">
+        <div class="w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-lg shrink-0">
+          <span data-design-text-token="label-lg">BS</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Budi Santoso, S.Pd.</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant truncate" data-design-text-token="label-sm">Pembina Utama</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Utama -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Generator Laporan &amp; Preview</h1>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant">
+            <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">calendar_today</span>
+            <span class="font-label text-label-md tabular-nums" data-design-text-token="label-md">2026/2027 • Ganjil</span>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifikasi laporan belum selesai" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums">3</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg max-w-[1280px] w-full">
+        <!-- Bar Konteks & Ekspor -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="laporan-ekskul" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Ekstrakurikuler &amp; Template</label>
+              <select id="laporan-ekskul" class="rounded border-light-outline-variant bg-light-surface-container-low font-label text-label-lg text-light-on-surface py-1.5 px-gutter-sm">
+                <option selected>Pramuka Penggalang • Laporan Semester Ganjil</option>
+                <option>PMR • Laporan Semester Ganjil</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">article</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Ekspor Word (.docx)</span>
+            </button>
+            <button data-component-id="button-with-icon-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">picture_as_pdf</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Ekspor PDF</span>
+            </button>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Cetak Dokumen</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Split Pane: Struktur & Narasi (Kiri) + Print Preview WYSIWYG (Kanan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <!-- Panel Kiri (5 kolom): Struktur Bab & Isian Manual -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Struktur Laporan</h2>
+                <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5/6 Bagian Siap</span>
+              </div>
+
+              <ul class="flex flex-col gap-gutter-sm">
+                <li class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Bagian Awal &amp; Pengesahan</p>
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sampul, Identitas Sekolah, Daftar Isi</span>
+                  </div>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Otomatis</span>
+                </li>
+                <li class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">BAB I — Pendahuluan</p>
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Latar Belakang, Dasar, Tujuan</span>
+                  </div>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Lengkap</span>
+                </li>
+                <li class="p-gutter-sm rounded bg-light-secondary-container border border-light-primary flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p class="font-label text-label-lg text-light-primary" data-design-text-token="label-lg">BAB II — Pelaksanaan &amp; Pendanaan</p>
+                    <span class="font-label text-label-sm text-light-on-secondary-container" data-design-text-token="label-sm">28 Anggota • 94% Hadir • 12 Materi</span>
+                  </div>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Dipilih</span>
+                </li>
+                <li class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">BAB III — Hasil &amp; Evaluasi</p>
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tambahkan rencana tindak lanjut</span>
+                  </div>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Perlu Narasi</span>
+                </li>
+                <li class="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Lampiran Otomatis (4 Dokumen)</p>
+                    <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Proker, Daftar Hadir, Nilai, Foto</span>
+                  </div>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Terhubung</span>
+                </li>
+              </ul>
+            </section>
+
+            <!-- Editor Narasi Singkat -->
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+              <label for="narasi-hambatan" class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Narasi Hambatan &amp; Solusi (BAB II.F)</label>
+              <textarea id="narasi-hambatan" rows="4" class="w-full rounded border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface p-gutter-sm">Cuaca hujan pada dua sesi latihan di bulan November menyebabkan kegiatan lapangan dialihkan ke aula sekolah menggunakan modul simpul dalam ruangan.</textarea>
+              <div class="flex justify-end">
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high font-label text-label-md transition-colors duration-state-change">Perbarui Preview</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Panel Kanan (7 kolom): Print Preview WYSIWYG A4 -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-sm">
+            <!-- Bar Pengaturan Kertas -->
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm font-label text-label-md text-light-on-surface-variant">
+                <span>WYSIWYG Print Preview</span>
+                <span>•</span>
+                <span class="font-mono text-mono-sm">A4 Portrait • Margin 2.5 cm</span>
+              </div>
+              <span class="font-label text-label-md text-light-on-surface tabular-nums">Halaman 4 dari 14</span>
+            </div>
+
+            <!-- Kertas Dokumen A4 -->
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+              <!-- Kop Surat Sekolah -->
+              <header class="border-b-2 border-light-on-surface pb-gutter-sm text-center flex flex-col gap-0.5">
+                <span class="font-label text-label-md text-light-on-surface-variant uppercase tracking-wider">Pemerintah Kabupaten Nusantara • Dinas Pendidikan</span>
+                <h3 class="font-headline text-title-lg text-light-on-surface">SMP NEGERI 1 NUSANTARA</h3>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant">NPSN: 20401122 • Jl. Merdeka No. 45, Nusantara</span>
+              </header>
+
+              <!-- Isi Dokumen BAB II -->
+              <div class="flex flex-col gap-gutter-sm">
+                <h4 class="font-headline text-title-md text-light-on-surface text-center">BAB II — PELAKSANAAN KEGIATAN DAN PENDANAAN</h4>
+                <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+                  <strong>A. Waktu dan Peserta Kegiatan:</strong> Kegiatan ekstrakurikuler Pramuka Penggalang pada Semester Ganjil Tahun Pelajaran 2026/2027 dilaksanakan rutin setiap hari Sabtu pukul 15.00–17.00 WIB dengan jumlah peserta aktif sebanyak <strong>28 siswa</strong> dan rata-rata tingkat kehadiran sebesar <strong>94%</strong>.
+                </p>
+
+                <!-- Tabel Otomatis dari Data Aplikasi -->
+                <div class="border border-light-outline-variant rounded-sm overflow-hidden my-gutter-xs">
+                  <table class="w-full text-left border-collapse">
+                    <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                      <tr>
+                        <th scope="col" class="px-gutter-sm py-1.5 font-label text-label-sm text-light-on-surface">Bulan</th>
+                        <th scope="col" class="px-gutter-sm py-1.5 font-label text-label-sm text-light-on-surface text-right">Pertemuan</th>
+                        <th scope="col" class="px-gutter-sm py-1.5 font-label text-label-sm text-light-on-surface">Materi Pokok</th>
+                        <th scope="col" class="px-gutter-sm py-1.5 font-label text-label-sm text-light-on-surface text-right">Rata-rata Hadir</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-light-outline-variant font-body text-body-md">
+                      <tr>
+                        <td class="px-gutter-sm py-1.5">September 2026</td>
+                        <td class="px-gutter-sm py-1.5 text-right tabular-nums">4</td>
+                        <td class="px-gutter-sm py-1.5">Persami &amp; Pelantikan Regu</td>
+                        <td class="px-gutter-sm py-1.5 text-right tabular-nums">96%</td>
+                      </tr>
+                      <tr>
+                        <td class="px-gutter-sm py-1.5">Oktober 2026</td>
+                        <td class="px-gutter-sm py-1.5 text-right tabular-nums">4</td>
+                        <td class="px-gutter-sm py-1.5">PBB Dasar &amp; Sandi Morse</td>
+                        <td class="px-gutter-sm py-1.5 text-right tabular-nums">93%</td>
+                      </tr>
+                      <tr>
+                        <td class="px-gutter-sm py-1.5">November 2026</td>
+                        <td class="px-gutter-sm py-1.5 text-right tabular-nums">4</td>
+                        <td class="px-gutter-sm py-1.5">Pioneering &amp; Uji SKU Ramu</td>
+                        <td class="px-gutter-sm py-1.5 text-right tabular-nums">92%</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+                  <strong>F. Hambatan dan Solusi:</strong> Cuaca hujan pada dua sesi latihan di bulan November menyebabkan kegiatan lapangan dialihkan ke aula sekolah menggunakan modul simpul dalam ruangan.
+                </p>
+              </div>
+
+              <!-- Footer Tanda Tangan Dokumen -->
+              <footer class="pt-gutter-lg mt-gutter-sm border-t border-light-outline-variant grid grid-cols-2 gap-gutter-lg text-center font-body text-body-md">
+                <div class="flex flex-col gap-gutter-xl">
+                  <span>Mengetahui,<br>Kepala SMPN 1 Nusantara</span>
+                  <span class="font-semibold underline">Drs. Hendra Wijaya, M.Pd.</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xl">
+                  <span>Nusantara, 30 November 2026<br>Pembina Ekstrakurikuler</span>
+                  <span class="font-semibold underline">Budi Santoso, S.Pd.</span>
+                </div>
+              </footer>
+            </article>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
