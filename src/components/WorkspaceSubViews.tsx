@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { CloudSyncStatus, LayoutAuthUser } from './Layout';
 import type {
   AcademicPeriod,
   ArchivedDocument,
@@ -3049,6 +3050,11 @@ interface PengaturanViewProps {
   onExportFullJson: () => void;
   onImportFullJson: (jsonText: string) => void;
   onClearDummyData?: () => void;
+  authUser?: LayoutAuthUser | null;
+  syncStatus?: CloudSyncStatus;
+  onSignInGoogle?: () => void;
+  onSignOut?: () => void;
+  onSyncNow?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -3062,12 +3068,21 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
   onExportFullJson,
   onImportFullJson,
   onClearDummyData,
+  authUser,
+  syncStatus = 'local',
+  onSignInGoogle,
+  onSignOut,
+  onSyncNow,
   onNotify,
 }) => {
   const [profileForm, setProfileForm] = useState(profile);
   const [newYear, setNewYear] = useState('2027/2028');
   const [copyFromId, setCopyFromId] = useState<string>(activePeriodId);
   const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    setProfileForm(profile);
+  }, [profile]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -3216,6 +3231,80 @@ export const PengaturanView: React.FC<PengaturanViewProps> = ({
               + Aktifkan Periode Baru
             </button>
           </form>
+        </section>
+
+        {/* Sinkronisasi Cloud & Multi-Perangkat */}
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+          <h2 className="font-headline text-title-lg text-light-on-surface">
+            Sinkronisasi Cloud &amp; Multi-Perangkat
+          </h2>
+          {!authUser ? (
+            <>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Data Anda saat ini tersimpan aman di perangkat ini. Masuk dengan akun Google untuk mencadangkan dan membuka seluruh data yang sudah Anda masukkan dari perangkat lain tanpa menghapus data lokal.
+              </p>
+              <div className="flex flex-wrap items-center gap-gutter-sm pt-1">
+                {onSignInGoogle && (
+                  <button
+                    type="button"
+                    onClick={onSignInGoogle}
+                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      cloud_upload
+                    </span>
+                    <span>Masuk Google &amp; Sinkronkan Data</span>
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="flex flex-col min-w-0">
+                  <span className="font-label text-label-md text-light-on-surface truncate">
+                    {authUser.displayName || 'Akun Google'}
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant truncate">
+                    {authUser.email ?? authUser.uid}
+                  </span>
+                </div>
+                <span className="font-label text-label-sm text-light-primary">
+                  {syncStatus === 'syncing'
+                    ? 'Menyinkronkan...'
+                    : syncStatus === 'conflict'
+                    ? 'Menunggu konfirmasi'
+                    : syncStatus === 'error'
+                    ? 'Perlu coba ulang'
+                    : 'Tersinkronisasi otomatis'}
+                </span>
+              </div>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Masuk dengan akun Google yang sama di perangkat lain untuk mengakses sekolah, anggota, absensi, nilai, log, dan riwayat cetak lembar secara langsung.
+              </p>
+              <div className="flex flex-wrap items-center gap-gutter-sm pt-1">
+                {onSyncNow && (
+                  <button
+                    type="button"
+                    onClick={onSyncNow}
+                    disabled={syncStatus === 'syncing'}
+                    className="px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md disabled:opacity-60"
+                  >
+                    Sinkronkan Sekarang
+                  </button>
+                )}
+                {onSignOut && (
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-error-container font-label text-label-md text-light-error"
+                  >
+                    Keluar Akun Google
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </section>
 
         {/* Backup & Pemulihan */}

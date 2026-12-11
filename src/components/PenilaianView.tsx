@@ -9,6 +9,10 @@ import type {
   TrainingSession,
 } from '../types/ekskul';
 import { sortMembersByClassAndName } from '../utils/memberSortAndGroup';
+import {
+  exportPenilaianExcel,
+  type PenilaianMemberRowData,
+} from '../utils/excelExport';
 
 interface PenilaianViewProps {
   schools: School[];
@@ -150,6 +154,7 @@ export const PenilaianView: React.FC<PenilaianViewProps> = ({
 
   // Chart Aspect Selector
   const [chartAspectId, setChartAspectId] = useState<string>('');
+  const [exportingExcel, setExportingExcel] = useState(false);
 
   const schoolMap = useMemo(() => new Map(schools.map((s) => [s.id, s])), [schools]);
   const dropdownEkskuls = useMemo(() => {
@@ -512,6 +517,67 @@ export const PenilaianView: React.FC<PenilaianViewProps> = ({
     ? clampToScale(Number(historyValueInput), selectedHistoryAspect.maxScale)
     : 0;
 
+  const handleExportExcel = async () => {
+    if (!activeEkskul || exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const rows: PenilaianMemberRowData[] = ekskulMembers.map((m) => {
+        const { finalScore } = computeWeightedFinal(m);
+        const predicate = getAutoPredicate(finalScore, m.predicate);
+        const aspectCells = ekskulAspects.map((asp) => {
+          if (asp.type === 'Otomatis') {
+            const attScore = computeAttendanceScore(m, asp.maxScale);
+            const monthly = computeMonthlyAttendanceHistory(m, asp.maxScale);
+            const displayText =
+              asp.maxScale === 100 ? `${attScore}%` : `${attScore}/${asp.maxScale}`;
+            const monthlyNote =
+              monthly.length > 0
+                ? monthly
+                    .map((pt) => `${pt.label}: ${pt.value} (${pt.present}/${pt.total})`)
+                    .join(', ')
+                : undefined;
+            return {
+              aspect: asp,
+              rawScore: attScore,
+              displayText,
+              monthlyNote,
+            };
+          }
+          const rec = getScoreRecord(m.id, asp.id);
+          const rawScore = parseValidScore(rec?.score, asp.maxScale);
+          return {
+            aspect: asp,
+            rawScore,
+            displayText: rawScore !== null ? String(rawScore) : '—',
+            historyEntries: rec?.history,
+          };
+        });
+        return {
+          member: m,
+          aspectCells,
+          finalScore,
+          predicate,
+        };
+      });
+
+      await exportPenilaianExcel({
+        ekskul: activeEkskul,
+        school: schoolMap.get(activeEkskul.schoolId),
+        period: activePeriod,
+        aspects: ekskulAspects,
+        totalWeight,
+        rows,
+        aspectAverages,
+      });
+      onNotify(`File Excel penilaian ${activeEkskul.name} berhasil diunduh.`);
+    } catch (err) {
+      console.error(err);
+      onNotify('Gagal mengekspor Excel penilaian. Silakan coba lagi.');
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
   if (!activeEkskul) {
     const selectedSchoolObj =
       selectedSchoolId !== 'all' ? schoolMap.get(selectedSchoolId) : undefined;
@@ -587,6 +653,33 @@ export const PenilaianView: React.FC<PenilaianViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={exportingExcel}
+            className="inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low disabled:opacity-60 font-label text-label-md text-light-on-surface transition-colors"
+            title="Unduh rekap penilaian & riwayat capaian ke Excel (.xlsx)"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-success"
+              aria-hidden="true"
+            >
+              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+              <polyline points="14 2 14 8 20 8" />
+              <path d="M8 13h8" />
+              <path d="M8 17h8" />
+              <path d="M10 9H8" />
+            </svg>
+            <span>{exportingExcel ? 'Menyiapkan...' : 'Excel'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowRuleModal(true)}

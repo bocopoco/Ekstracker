@@ -7,6 +7,15 @@ import type {
   School,
 } from '../types/ekskul';
 
+export interface LayoutAuthUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+}
+
+export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'conflict' | 'error';
+
 interface LayoutProps {
   activeRoute: NavRoute;
   onNavigate: (route: NavRoute) => void;
@@ -20,6 +29,11 @@ interface LayoutProps {
   draftReports: ReportDraft[];
   onOpenReport: (ekskulId: string) => void;
   profile: PembinaProfile;
+  authUser?: LayoutAuthUser | null;
+  authReady?: boolean;
+  syncStatus?: CloudSyncStatus;
+  onSignInGoogle?: () => void;
+  onSignOut?: () => void;
   children: React.ReactNode;
 }
 
@@ -67,11 +81,17 @@ export const Layout: React.FC<LayoutProps> = ({
   draftReports,
   onOpenReport,
   profile,
+  authUser,
+  authReady = true,
+  syncStatus = 'local',
+  onSignInGoogle,
+  onSignOut,
   children,
 }) => {
   const [schoolMenuOpen, setSchoolMenuOpen] = useState(false);
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarMinimized, setSidebarMinimized] = useState<boolean>(() => {
     try {
@@ -84,6 +104,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const schoolMenuRef = useRef<HTMLDivElement>(null);
   const periodMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -103,6 +124,9 @@ export const Layout: React.FC<LayoutProps> = ({
       }
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -500,6 +524,92 @@ export const Layout: React.FC<LayoutProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Akun Google & Sinkronisasi Multi-Perangkat */}
+            {authReady && (
+              <div ref={accountMenuRef} className="relative">
+                {!authUser ? (
+                  <button
+                    type="button"
+                    onClick={onSignInGoogle}
+                    title="Masuk dengan akun Google untuk menyinkronkan data ke perangkat lain"
+                    className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-md whitespace-nowrap"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      cloud_sync
+                    </span>
+                    <span>Masuk Google</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setAccountMenuOpen((prev) => !prev)}
+                      aria-expanded={accountMenuOpen}
+                      title={authUser.email ?? authUser.displayName ?? 'Akun Google'}
+                      className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:border-light-primary transition-colors max-w-[190px]"
+                    >
+                      <span
+                        className="material-symbols-outlined text-[16px] text-light-primary shrink-0"
+                        aria-hidden="true"
+                      >
+                        {syncStatus === 'syncing' ? 'sync' : 'cloud_done'}
+                      </span>
+                      <span className="font-label text-label-md truncate">
+                        {authUser.displayName?.split(' ')[0] || authUser.email || 'Akun'}
+                      </span>
+                      <span
+                        className="material-symbols-outlined text-[16px] text-light-on-surface-variant shrink-0"
+                        aria-hidden="true"
+                      >
+                        expand_more
+                      </span>
+                    </button>
+
+                    {accountMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-64 bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-lg py-1 z-30">
+                        <div className="px-gutter-sm py-2 border-b border-light-outline-variant flex flex-col">
+                          <span className="font-label text-label-md text-light-on-surface truncate">
+                            {authUser.displayName || 'Akun Google'}
+                          </span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant truncate">
+                            {authUser.email ?? ''}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onNavigate('pengaturan');
+                          }}
+                          className="w-full text-left px-gutter-sm py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low flex items-center gap-gutter-xs"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            tune
+                          </span>
+                          <span>Pengaturan Sinkronisasi</span>
+                        </button>
+                        {onSignOut && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              onSignOut();
+                            }}
+                            className="w-full text-left px-gutter-sm py-2 font-label text-label-md text-light-error hover:bg-light-surface-container-low flex items-center gap-gutter-xs"
+                          >
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              logout
+                            </span>
+                            <span>Keluar Akun Google</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </header>
 

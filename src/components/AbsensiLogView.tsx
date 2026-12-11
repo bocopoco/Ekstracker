@@ -18,6 +18,7 @@ import {
 } from '../utils/memberSortAndGroup';
 import { PrintAttendanceModal } from './PrintAttendanceModal';
 import { ScanLembarModal } from './ScanLembarModal';
+import { exportAbsensiExcel } from '../utils/excelExport';
 
 interface AbsensiLogViewProps {
   schools: School[];
@@ -255,6 +256,7 @@ export const AbsensiLogView: React.FC<AbsensiLogViewProps> = ({
 
   const [showQrPrintModal, setShowQrPrintModal] = useState(false);
   const [showScanModal, setShowScanModal] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
 
   // Edit / New Log Modal
   const [editingLogSession, setEditingLogSession] = useState<TrainingSession | null>(null);
@@ -548,6 +550,34 @@ export const AbsensiLogView: React.FC<AbsensiLogViewProps> = ({
 
   const openScanOcr = () => {
     setShowScanModal(true);
+  };
+
+  const handleExportExcel = async () => {
+    if (!activeEkskul || exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const classText =
+        effectiveClassFilter === 'all' ? 'Semua Kelas' : `Kelas ${effectiveClassFilter}`;
+      const searchText = rosterSearch.trim() ? ` • Cari: "${rosterSearch.trim()}"` : '';
+      await exportAbsensiExcel({
+        ekskul: activeEkskul,
+        school: activeSchool,
+        period: activePeriod,
+        rangeLabel: effectiveRange.label,
+        filterLabel: `${classText}${searchText}`,
+        monthSessions,
+        activeSessionId: activeSession?.id,
+        groupedItems: groupedAbsensiItems,
+        filteredMembers: filteredEkskulMembers,
+        allEkskulSessions,
+      });
+      onNotify(`File Excel absensi ${activeEkskul.name} berhasil diunduh.`);
+    } catch (err) {
+      console.error(err);
+      onNotify('Gagal mengekspor Excel absensi. Silakan coba lagi.');
+    } finally {
+      setExportingExcel(false);
+    }
   };
 
   const hasFinalizedForActive = finalizedSheets.some(
@@ -1001,6 +1031,37 @@ export const AbsensiLogView: React.FC<AbsensiLogViewProps> = ({
                 <rect x="6" y="14" width="12" height="8" />
               </svg>
               <span className="font-label text-label-md">Cetak</span>
+            </button>
+
+            {/* Excel: export xlsx */}
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              disabled={exportingExcel}
+              className="inline-flex items-center justify-center gap-1.5 px-gutter-sm h-9 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low disabled:opacity-60 transition-colors duration-state-change whitespace-nowrap"
+              title="Unduh lembar absensi & log latihan ke Excel (.xlsx)"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-success"
+                aria-hidden="true"
+              >
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+                <path d="M8 13h8" />
+                <path d="M8 17h8" />
+                <path d="M10 9H8" />
+              </svg>
+              <span className="font-label text-label-md">
+                {exportingExcel ? 'Menyiapkan...' : 'Excel'}
+              </span>
             </button>
 
             {/* Simpan: cukup text Simpan */}

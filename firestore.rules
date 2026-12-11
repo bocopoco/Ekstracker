@@ -1,0 +1,829 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Security Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field) {
+      return !(field in data) || isNumber(data[field]);
+    }
+
+    function isOptionalMap(data, field, maxKeys) {
+      return !(field in data) || (data[field] is map && data[field].size() <= maxKeys);
+    }
+
+    function isStringList(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is string);
+    }
+
+    function isMapList(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is map);
+    }
+
+    function hasParentWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function hasParentWorkspaceAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Phase 4 Pillar 2)
+    // -------------------------------------------------------------------------
+    function isValidProfileMap(p) {
+      return p is map
+        && p.keys().hasAll(['name', 'role'])
+        && p.keys().hasOnly(['name', 'role', 'nip', 'email'])
+        && p.name is string && p.name.size() <= 160
+        && p.role is string && p.role.size() <= 120
+        && isOptionalString(p, 'nip', 60)
+        && isOptionalString(p, 'email', 200);
+    }
+
+    function isValidUserWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'profile', 'activePeriodId', 'selectedEkskulId', 'selectedSchoolId', 'hasSeededWorkspace', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'displayName', 'profile', 'activePeriodId', 'selectedEkskulId', 'selectedSchoolId', 'hasSeededWorkspace', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isOptionalString(data, 'email', 200)
+        && isOptionalString(data, 'displayName', 200)
+        && isValidProfileMap(data.profile)
+        && data.activePeriodId is string && data.activePeriodId.size() <= 128
+        && data.selectedEkskulId is string && data.selectedEkskulId.size() <= 128
+        && data.selectedSchoolId is string && data.selectedSchoolId.size() <= 128
+        && data.hasSeededWorkspace is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAcademicPeriod(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'schoolYear', 'label', 'startDate', 'endDate', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'schoolYear', 'label', 'startDate', 'endDate', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.schoolYear is string && data.schoolYear.size() <= 40
+        && data.label is string && data.label.size() <= 60
+        && data.startDate is string && data.startDate.size() <= 30
+        && data.endDate is string && data.endDate.size() <= 30
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchool(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'shortName', 'level', 'npsn', 'address', 'city', 'province', 'district', 'principalName', 'wakaName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'shortName', 'level', 'npsn', 'address', 'city', 'province', 'district', 'email', 'website', 'phone', 'principalName', 'principalNip', 'wakaName', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() <= 200
+        && data.shortName is string && data.shortName.size() <= 100
+        && data.level in ['SD/MI', 'SMP/MTs', 'SMA/MA', 'SMK']
+        && data.npsn is string && data.npsn.size() <= 40
+        && data.address is string && data.address.size() <= 300
+        && data.city is string && data.city.size() <= 120
+        && data.province is string && data.province.size() <= 120
+        && data.district is string && data.district.size() <= 200
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'website', 200)
+        && isOptionalString(data, 'phone', 60)
+        && data.principalName is string && data.principalName.size() <= 160
+        && isOptionalString(data, 'principalNip', 60)
+        && data.wakaName is string && data.wakaName.size() <= 160
+        && data.status in ['Aktif', 'Arsip']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExtracurricular(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'schoolId', 'name', 'category', 'field', 'coachName', 'fieldCoachName', 'scheduleDay', 'scheduleTime', 'location', 'memberCount', 'attendanceRate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'schoolId', 'name', 'category', 'field', 'coachName', 'fieldCoachName', 'scheduleDay', 'scheduleTime', 'location', 'memberCount', 'attendanceRate', 'status', 'description', 'featuredOnDashboard', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.schoolId is string && data.schoolId.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.category in ['Wajib', 'Pilihan']
+        && data.field is string && data.field.size() <= 120
+        && data.coachName is string && data.coachName.size() <= 160
+        && data.fieldCoachName is string && data.fieldCoachName.size() <= 160
+        && data.scheduleDay is string && data.scheduleDay.size() <= 60
+        && data.scheduleTime is string && data.scheduleTime.size() <= 60
+        && data.location is string && data.location.size() <= 200
+        && isNumber(data.memberCount) && data.memberCount >= 0 && data.memberCount <= 10000
+        && isNumber(data.attendanceRate) && data.attendanceRate >= 0 && data.attendanceRate <= 100
+        && data.status in ['Aktif', 'Arsip']
+        && isOptionalString(data, 'description', 1000)
+        && isOptionalBool(data, 'featuredOnDashboard')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'name', 'className', 'gender', 'nis', 'status', 'attendance', 'predicate', 'achievementNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'name', 'className', 'gender', 'nis', 'phone', 'orgRole', 'tier', 'status', 'notes', 'customFields', 'attendance', 'predicate', 'achievementNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.className is string && data.className.size() <= 60
+        && data.gender in ['L', 'P']
+        && data.nis is string && data.nis.size() <= 60
+        && isOptionalString(data, 'phone', 60)
+        && isOptionalString(data, 'orgRole', 120)
+        && isOptionalString(data, 'tier', 120)
+        && data.status in ['Aktif', 'Nonaktif']
+        && isOptionalString(data, 'notes', 1000)
+        && isOptionalMap(data, 'customFields', 30)
+        && data.attendance is map && data.attendance.size() <= 500
+        && data.predicate in ['Sangat Baik', 'Baik', 'Cukup', 'Perlu Bimbingan']
+        && data.achievementNote is string && data.achievementNote.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'monthKey', 'dateLabel', 'fullDateLabel', 'material', 'method', 'notes', 'docUrls', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'monthKey', 'dateLabel', 'fullDateLabel', 'isActive', 'includedInSheet', 'material', 'goal', 'method', 'notes', 'obstacle', 'followUp', 'docUrls', 'status', 'presentOverride', 'prokerId', 'prokerTitle', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.monthKey is string && data.monthKey.size() <= 20
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && data.fullDateLabel is string && data.fullDateLabel.size() <= 80
+        && isOptionalBool(data, 'isActive')
+        && isOptionalBool(data, 'includedInSheet')
+        && data.material is string && data.material.size() <= 300
+        && isOptionalString(data, 'goal', 500)
+        && data.method is string && data.method.size() <= 300
+        && data.notes is string && data.notes.size() <= 2000
+        && isOptionalString(data, 'obstacle', 1000)
+        && isOptionalString(data, 'followUp', 1000)
+        && isStringList(data.docUrls, 50)
+        && data.status in ['Tercatat', 'Terjadwal']
+        && isOptionalNumber(data, 'presentOverride')
+        && isOptionalString(data, 'prokerId', 128)
+        && isOptionalString(data, 'prokerTitle', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProkerItem(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'title', 'target', 'pic', 'months', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'title', 'target', 'pic', 'notes', 'months', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.title is string && data.title.size() <= 300
+        && data.target is string && data.target.size() <= 500
+        && data.pic is string && data.pic.size() <= 160
+        && isOptionalString(data, 'notes', 1000)
+        && data.months is map && data.months.size() <= 12
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessmentAspect(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'name', 'type', 'weight', 'maxScale', 'target', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'name', 'type', 'weight', 'maxScale', 'target', 'dateLabel', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && data.type in ['Otomatis', 'Satu Sesi', 'Berkala']
+        && isNumber(data.weight) && data.weight >= 0 && data.weight <= 100
+        && isNumber(data.maxScale) && data.maxScale >= 1 && data.maxScale <= 1000
+        && data.target is string && data.target.size() <= 300
+        && isOptionalString(data, 'dateLabel', 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessmentScore(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'memberId', 'aspectId', 'score', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'memberId', 'aspectId', 'score', 'history', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.memberId is string && data.memberId.size() <= 128
+        && data.aspectId is string && data.aspectId.size() <= 128
+        && (data.score == null || (isNumber(data.score) && data.score >= 0 && data.score <= 1000))
+        && (!('history' in data) || isMapList(data.history, 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'date', 'type', 'description', 'sourceOrCategory', 'volume', 'unit', 'unitPrice', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'date', 'type', 'description', 'sourceOrCategory', 'volume', 'unit', 'unitPrice', 'receiptNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.date is string && data.date.size() <= 40
+        && data.type in ['Pemasukan', 'Pengeluaran']
+        && data.description is string && data.description.size() <= 400
+        && data.sourceOrCategory is string && data.sourceOrCategory.size() <= 200
+        && isNumber(data.volume) && data.volume >= 0 && data.volume <= 1000000
+        && data.unit is string && data.unit.size() <= 60
+        && isNumber(data.unitPrice) && data.unitPrice >= 0 && data.unitPrice <= 1000000000
+        && isOptionalString(data, 'receiptNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAchievement(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'title', 'level', 'date', 'organizer', 'participants', 'result', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'title', 'level', 'date', 'organizer', 'participants', 'result', 'certificateNo', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.title is string && data.title.size() <= 300
+        && data.level in ['Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional']
+        && data.date is string && data.date.size() <= 40
+        && data.organizer is string && data.organizer.size() <= 240
+        && data.participants is string && data.participants.size() <= 500
+        && data.result is string && data.result.size() <= 200
+        && isOptionalString(data, 'certificateNo', 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReportDraft(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'templateTitle', 'paperSize', 'status', 'pendingSummary', 'cityDateLabel', 'narratives', 'monthlyRows', 'chapterStatuses', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'templateTitle', 'paperSize', 'status', 'pendingSummary', 'cityDateLabel', 'hideEmptyAchievements', 'narratives', 'monthlyRows', 'chapterStatuses', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.templateTitle is string && data.templateTitle.size() <= 300
+        && data.paperSize in ['A4', 'F4']
+        && data.status in ['Draft', 'Siap Cetak']
+        && data.pendingSummary is string && data.pendingSummary.size() <= 500
+        && data.cityDateLabel is string && data.cityDateLabel.size() <= 160
+        && isOptionalBool(data, 'hideEmptyAchievements')
+        && data.narratives is map && data.narratives.size() <= 12
+        && isMapList(data.monthlyRows, 24)
+        && data.chapterStatuses is map && data.chapterStatuses.size() <= 12
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUpcomingSession(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'dateTimeLabel', 'dayName', 'startTime', 'statusLabel', 'title', 'location', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'dateTimeLabel', 'dayName', 'startTime', 'statusLabel', 'title', 'location', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.dateTimeLabel is string && data.dateTimeLabel.size() <= 120
+        && data.dayName is string && data.dayName.size() <= 40
+        && data.startTime is string && data.startTime.size() <= 40
+        && data.statusLabel is string && data.statusLabel.size() <= 60
+        && data.title is string && data.title.size() <= 300
+        && data.location is string && data.location.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeadlineProker(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'tag', 'monthLabel', 'title', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ekskulId', 'periodId', 'tag', 'monthLabel', 'title', 'summary', 'isUrgent', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.tag is string && data.tag.size() <= 120
+        && data.monthLabel is string && data.monthLabel.size() <= 60
+        && data.title is string && data.title.size() <= 300
+        && data.summary is string && data.summary.size() <= 500
+        && isOptionalBool(data, 'isUrgent')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArchivedDocument(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'periodId', 'title', 'ekskulName', 'schoolName', 'period', 'type', 'updatedAt', 'status', 'createdAt', 'syncedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'periodId', 'title', 'ekskulName', 'schoolName', 'period', 'type', 'updatedAt', 'status', 'snapshotHtml', 'createdAt', 'syncedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.title is string && data.title.size() <= 300
+        && data.ekskulName is string && data.ekskulName.size() <= 200
+        && data.schoolName is string && data.schoolName.size() <= 200
+        && data.period is string && data.period.size() <= 60
+        && data.type in ['PDF', 'DOCX', 'XLSX']
+        && data.updatedAt is string && data.updatedAt.size() <= 60
+        && data.status in ['Final', 'Draft']
+        && isOptionalString(data, 'snapshotHtml', 500000)
+        && data.createdAt is timestamp
+        && data.syncedAt is timestamp;
+    }
+
+    function isValidFinalizedSheet(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ekskulId', 'periodId', 'finalizedAt', 'title', 'schoolName', 'yearLabel', 'monthLabel', 'paperSize', 'orientation', 'classLabels', 'sessionIds', 'dateColumns', 'barcodes', 'memberIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'printCode', 'ekskulId', 'schoolId', 'periodId', 'finalizedAt', 'title', 'schoolName', 'yearLabel', 'monthLabel', 'paperSize', 'orientation', 'classLabels', 'sessionIds', 'dateColumns', 'barcodes', 'memberIds', 'showClassCol', 'includeNotesCol', 'extraBlankCols', 'showLeftBarcode', 'showRightBarcode', 'showCornerMarks', 'splitByClass', 'groupByGender', 'signatories', 'pagesSnapshot', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && isOptionalString(data, 'printCode', 120)
+        && data.ekskulId is string && data.ekskulId.size() <= 128
+        && isOptionalString(data, 'schoolId', 128)
+        && data.periodId is string && data.periodId.size() <= 128
+        && data.finalizedAt is string && data.finalizedAt.size() <= 60
+        && data.title is string && data.title.size() <= 300
+        && data.schoolName is string && data.schoolName.size() <= 200
+        && data.yearLabel is string && data.yearLabel.size() <= 60
+        && data.monthLabel is string && data.monthLabel.size() <= 60
+        && data.paperSize in ['A4', 'F4']
+        && data.orientation in ['Portrait', 'Landscape']
+        && isStringList(data.classLabels, 100)
+        && isStringList(data.sessionIds, 100)
+        && isMapList(data.dateColumns, 100)
+        && isStringList(data.barcodes, 200)
+        && isStringList(data.memberIds, 500)
+        && isOptionalBool(data, 'showClassCol')
+        && isOptionalBool(data, 'includeNotesCol')
+        && isOptionalNumber(data, 'extraBlankCols')
+        && isOptionalBool(data, 'showLeftBarcode')
+        && isOptionalBool(data, 'showRightBarcode')
+        && isOptionalBool(data, 'showCornerMarks')
+        && isOptionalBool(data, 'splitByClass')
+        && isOptionalBool(data, 'groupByGender')
+        && (!('signatories' in data) || isMapList(data.signatories, 10))
+        && (!('pagesSnapshot' in data) || isMapList(data.pagesSnapshot, 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEkskulConfig(data, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'memberColumns', 'signatories', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && (!('memberColumns' in data) || isMapList(data.memberColumns, 50))
+        && (!('signatories' in data) || isMapList(data.signatories, 10))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Root User Workspace Document (/users/{userId})
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'profile', 'activePeriodId', 'selectedEkskulId', 'selectedSchoolId', 'hasSeededWorkspace', 'updatedAt']);
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // Subcollections under /users/{userId}
+      // -----------------------------------------------------------------------
+      match /periods/{periodId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(periodId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(periodId)
+          && isValidAcademicPeriod(incoming(), periodId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(periodId)
+          && isValidAcademicPeriod(incoming(), periodId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['schoolYear', 'label', 'startDate', 'endDate', 'isActive', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(periodId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /schools/{schoolId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(schoolId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(schoolId)
+          && isValidSchool(incoming(), schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(schoolId)
+          && isValidSchool(incoming(), schoolId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shortName', 'level', 'npsn', 'address', 'city', 'province', 'district', 'email', 'website', 'phone', 'principalName', 'principalNip', 'wakaName', 'status', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(schoolId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /extracurriculars/{ekskulId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(ekskulId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(ekskulId)
+          && isValidExtracurricular(incoming(), ekskulId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(ekskulId)
+          && isValidExtracurricular(incoming(), ekskulId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['schoolId', 'name', 'category', 'field', 'coachName', 'fieldCoachName', 'scheduleDay', 'scheduleTime', 'location', 'memberCount', 'attendanceRate', 'status', 'description', 'featuredOnDashboard', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(ekskulId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /members/{memberId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(memberId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(memberId)
+          && isValidMember(incoming(), memberId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(memberId)
+          && isValidMember(incoming(), memberId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'name', 'className', 'gender', 'nis', 'phone', 'orgRole', 'tier', 'status', 'notes', 'customFields', 'attendance', 'predicate', 'achievementNote', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(memberId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(sessionId)
+          && isValidSession(incoming(), sessionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(sessionId)
+          && isValidSession(incoming(), sessionId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'monthKey', 'dateLabel', 'fullDateLabel', 'isActive', 'includedInSheet', 'material', 'goal', 'method', 'notes', 'obstacle', 'followUp', 'docUrls', 'status', 'presentOverride', 'prokerId', 'prokerTitle', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(sessionId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /prokerItems/{prokerId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(prokerId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(prokerId)
+          && isValidProkerItem(incoming(), prokerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(prokerId)
+          && isValidProkerItem(incoming(), prokerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'title', 'target', 'pic', 'notes', 'months', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(prokerId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /aspects/{aspectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(aspectId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(aspectId)
+          && isValidAssessmentAspect(incoming(), aspectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(aspectId)
+          && isValidAssessmentAspect(incoming(), aspectId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'name', 'type', 'weight', 'maxScale', 'target', 'dateLabel', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(aspectId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /scores/{scoreId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(scoreId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(scoreId)
+          && isValidAssessmentScore(incoming(), scoreId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(scoreId)
+          && isValidAssessmentScore(incoming(), scoreId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['memberId', 'aspectId', 'score', 'history', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(scoreId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(txId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(txId)
+          && isValidTransaction(incoming(), txId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(txId)
+          && isValidTransaction(incoming(), txId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'date', 'type', 'description', 'sourceOrCategory', 'volume', 'unit', 'unitPrice', 'receiptNote', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(txId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /achievements/{achId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(achId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(achId)
+          && isValidAchievement(incoming(), achId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(achId)
+          && isValidAchievement(incoming(), achId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'title', 'level', 'date', 'organizer', 'participants', 'result', 'certificateNo', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(achId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(reportId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(reportId)
+          && isValidReportDraft(incoming(), reportId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(reportId)
+          && isValidReportDraft(incoming(), reportId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'templateTitle', 'paperSize', 'status', 'pendingSummary', 'cityDateLabel', 'hideEmptyAchievements', 'narratives', 'monthlyRows', 'chapterStatuses', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(reportId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /upcomingSessions/{upcomingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(upcomingId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(upcomingId)
+          && isValidUpcomingSession(incoming(), upcomingId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(upcomingId)
+          && isValidUpcomingSession(incoming(), upcomingId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'dateTimeLabel', 'dayName', 'startTime', 'statusLabel', 'title', 'location', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(upcomingId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /deadlineProkers/{deadlineId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(deadlineId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(deadlineId)
+          && isValidDeadlineProker(incoming(), deadlineId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(deadlineId)
+          && isValidDeadlineProker(incoming(), deadlineId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ekskulId', 'periodId', 'tag', 'monthLabel', 'title', 'summary', 'isUrgent', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(deadlineId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /archives/{archiveId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(archiveId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(archiveId)
+          && isValidArchivedDocument(incoming(), archiveId)
+          && incoming().createdAt == request.time
+          && incoming().syncedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(archiveId)
+          && isValidArchivedDocument(incoming(), archiveId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().syncedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['periodId', 'title', 'ekskulName', 'schoolName', 'period', 'type', 'updatedAt', 'status', 'snapshotHtml', 'syncedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(archiveId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /finalizedSheets/{sheetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sheetId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(sheetId)
+          && isValidFinalizedSheet(incoming(), sheetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(sheetId)
+          && isValidFinalizedSheet(incoming(), sheetId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['printCode', 'ekskulId', 'schoolId', 'periodId', 'finalizedAt', 'title', 'schoolName', 'yearLabel', 'monthLabel', 'paperSize', 'orientation', 'classLabels', 'sessionIds', 'dateColumns', 'barcodes', 'memberIds', 'showClassCol', 'includeNotesCol', 'extraBlankCols', 'showLeftBarcode', 'showRightBarcode', 'showCornerMarks', 'splitByClass', 'groupByGender', 'signatories', 'pagesSnapshot', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(sheetId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /ekskulConfigs/{ekskulId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(ekskulId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(ekskulId)
+          && isValidEkskulConfig(incoming(), ekskulId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(ekskulId)
+          && isValidEkskulConfig(incoming(), ekskulId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['memberColumns', 'signatories', 'updatedAt'])
+          && hasParentWorkspace(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(ekskulId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+    }
+  }
+}

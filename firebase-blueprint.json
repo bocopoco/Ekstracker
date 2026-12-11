@@ -1,0 +1,489 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace metadata and active context preferences for an authenticated Extracker coach.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Authenticated user email."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Display name from Google account."
+        },
+        "profile": {
+          "type": "object",
+          "description": "Coach profile settings (name, role, optional nip, optional email)."
+        },
+        "activePeriodId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Currently selected academic year ID."
+        },
+        "selectedEkskulId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Currently selected extracurricular ID."
+        },
+        "selectedSchoolId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Currently selected school context ('all' or school ID)."
+        },
+        "hasSeededWorkspace": {
+          "type": "boolean",
+          "description": "True once initial workspace data has been synced to Firestore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "profile", "activePeriodId", "selectedEkskulId", "selectedSchoolId", "hasSeededWorkspace", "createdAt", "updatedAt"]
+    },
+    "AcademicPeriod": {
+      "title": "AcademicPeriod",
+      "description": "Unified annual academic year (July to June).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolYear": { "type": "string", "maxLength": 40 },
+        "label": { "type": "string", "maxLength": 60 },
+        "startDate": { "type": "string", "maxLength": 30 },
+        "endDate": { "type": "string", "maxLength": 30 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "schoolYear", "label", "startDate", "endDate", "isActive", "createdAt", "updatedAt"]
+    },
+    "School": {
+      "title": "School",
+      "description": "School record managed by the coach.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 200 },
+        "shortName": { "type": "string", "maxLength": 100 },
+        "level": { "type": "string", "enum": ["SD/MI", "SMP/MTs", "SMA/MA", "SMK"] },
+        "npsn": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "city": { "type": "string", "maxLength": 120 },
+        "province": { "type": "string", "maxLength": 120 },
+        "district": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 160 },
+        "website": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "principalName": { "type": "string", "maxLength": 160 },
+        "principalNip": { "type": "string", "maxLength": 60 },
+        "wakaName": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Aktif", "Arsip"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "shortName", "level", "npsn", "address", "city", "province", "district", "principalName", "wakaName", "status", "createdAt", "updatedAt"]
+    },
+    "Extracurricular": {
+      "title": "Extracurricular",
+      "description": "Extracurricular program linked to a school.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Wajib", "Pilihan"] },
+        "field": { "type": "string", "maxLength": 120 },
+        "coachName": { "type": "string", "maxLength": 160 },
+        "fieldCoachName": { "type": "string", "maxLength": 160 },
+        "scheduleDay": { "type": "string", "maxLength": 60 },
+        "scheduleTime": { "type": "string", "maxLength": 60 },
+        "location": { "type": "string", "maxLength": 200 },
+        "memberCount": { "type": "number" },
+        "attendanceRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["Aktif", "Arsip"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "featuredOnDashboard": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "schoolId", "name", "category", "field", "coachName", "fieldCoachName", "scheduleDay", "scheduleTime", "location", "memberCount", "attendanceRate", "status", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Student member enrolled in an extracurricular for a specific academic period.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "className": { "type": "string", "maxLength": 60 },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "nis": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "orgRole": { "type": "string", "maxLength": 120 },
+        "tier": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Aktif", "Nonaktif"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "customFields": { "type": "object" },
+        "attendance": { "type": "object" },
+        "predicate": { "type": "string", "enum": ["Sangat Baik", "Baik", "Cukup", "Perlu Bimbingan"] },
+        "achievementNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "name", "className", "gender", "nis", "status", "attendance", "predicate", "achievementNote", "createdAt", "updatedAt"]
+    },
+    "TrainingSession": {
+      "title": "TrainingSession",
+      "description": "Training session log and attendance column entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "monthKey": { "type": "string", "maxLength": 20 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "fullDateLabel": { "type": "string", "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "includedInSheet": { "type": "boolean" },
+        "material": { "type": "string", "maxLength": 300 },
+        "goal": { "type": "string", "maxLength": 500 },
+        "method": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "obstacle": { "type": "string", "maxLength": 1000 },
+        "followUp": { "type": "string", "maxLength": 1000 },
+        "docUrls": { "type": "array" },
+        "status": { "type": "string", "enum": ["Tercatat", "Terjadwal"] },
+        "presentOverride": { "type": "number" },
+        "prokerId": { "type": "string", "maxLength": 128 },
+        "prokerTitle": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "monthKey", "dateLabel", "fullDateLabel", "material", "method", "notes", "docUrls", "status", "createdAt", "updatedAt"]
+    },
+    "WorkProgramItem": {
+      "title": "WorkProgramItem",
+      "description": "12-month (Jul-Jun) work program item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 300 },
+        "target": { "type": "string", "maxLength": 500 },
+        "pic": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "months": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "title", "target", "pic", "months", "createdAt", "updatedAt"]
+    },
+    "AssessmentAspect": {
+      "title": "AssessmentAspect",
+      "description": "Assessment grading aspect definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "enum": ["Otomatis", "Satu Sesi", "Berkala"] },
+        "weight": { "type": "number" },
+        "maxScale": { "type": "number" },
+        "target": { "type": "string", "maxLength": 300 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "name", "type", "weight", "maxScale", "target", "createdAt", "updatedAt"]
+    },
+    "AssessmentScore": {
+      "title": "AssessmentScore",
+      "description": "Member score for an assessment aspect.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "maxLength": 128 },
+        "aspectId": { "type": "string", "maxLength": 128 },
+        "score": { "type": "number" },
+        "history": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "memberId", "aspectId", "score", "createdAt", "updatedAt"]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Income or expense cashbook transaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "enum": ["Pemasukan", "Pengeluaran"] },
+        "description": { "type": "string", "maxLength": 400 },
+        "sourceOrCategory": { "type": "string", "maxLength": 200 },
+        "volume": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "unitPrice": { "type": "number" },
+        "receiptNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "date", "type", "description", "sourceOrCategory", "volume", "unit", "unitPrice", "createdAt", "updatedAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Competition or student achievement record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 300 },
+        "level": { "type": "string", "enum": ["Sekolah", "Kecamatan", "Kabupaten", "Provinsi", "Nasional"] },
+        "date": { "type": "string", "maxLength": 40 },
+        "organizer": { "type": "string", "maxLength": 240 },
+        "participants": { "type": "string", "maxLength": 500 },
+        "result": { "type": "string", "maxLength": 200 },
+        "certificateNo": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "title", "level", "date", "organizer", "participants", "result", "createdAt", "updatedAt"]
+    },
+    "ReportDraft": {
+      "title": "ReportDraft",
+      "description": "Annual report draft per extracurricular and academic period.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "templateTitle": { "type": "string", "maxLength": 300 },
+        "paperSize": { "type": "string", "enum": ["A4", "F4"] },
+        "status": { "type": "string", "enum": ["Draft", "Siap Cetak"] },
+        "pendingSummary": { "type": "string", "maxLength": 500 },
+        "cityDateLabel": { "type": "string", "maxLength": 160 },
+        "hideEmptyAchievements": { "type": "boolean" },
+        "narratives": { "type": "object" },
+        "monthlyRows": { "type": "array" },
+        "chapterStatuses": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "templateTitle", "paperSize", "status", "pendingSummary", "cityDateLabel", "narratives", "monthlyRows", "chapterStatuses", "createdAt", "updatedAt"]
+    },
+    "UpcomingSession": {
+      "title": "UpcomingSession",
+      "description": "Upcoming schedule reminder on dashboard and calendar.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "dateTimeLabel": { "type": "string", "maxLength": 120 },
+        "dayName": { "type": "string", "maxLength": 40 },
+        "startTime": { "type": "string", "maxLength": 40 },
+        "statusLabel": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 300 },
+        "location": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "dateTimeLabel", "dayName", "startTime", "statusLabel", "title", "location", "createdAt", "updatedAt"]
+    },
+    "DeadlineProker": {
+      "title": "DeadlineProker",
+      "description": "Work program deadline spotlight card.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "tag": { "type": "string", "maxLength": 120 },
+        "monthLabel": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 300 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "isUrgent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "tag", "monthLabel", "title", "summary", "createdAt", "updatedAt"]
+    },
+    "ArchivedDocument": {
+      "title": "ArchivedDocument",
+      "description": "Saved report snapshot archive entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 300 },
+        "ekskulName": { "type": "string", "maxLength": 200 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "period": { "type": "string", "maxLength": 60 },
+        "type": { "type": "string", "enum": ["PDF", "DOCX", "XLSX"] },
+        "updatedAt": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Final", "Draft"] },
+        "snapshotHtml": { "type": "string", "maxLength": 500000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "periodId", "title", "ekskulName", "schoolName", "period", "type", "updatedAt", "status", "createdAt", "syncedAt"]
+    },
+    "FinalizedAttendanceSheet": {
+      "title": "FinalizedAttendanceSheet",
+      "description": "Printed attendance sheet layout & barcode snapshot for OMR scanning.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "printCode": { "type": "string", "maxLength": 120 },
+        "ekskulId": { "type": "string", "maxLength": 128 },
+        "schoolId": { "type": "string", "maxLength": 128 },
+        "periodId": { "type": "string", "maxLength": 128 },
+        "finalizedAt": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 300 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "yearLabel": { "type": "string", "maxLength": 60 },
+        "monthLabel": { "type": "string", "maxLength": 60 },
+        "paperSize": { "type": "string", "enum": ["A4", "F4"] },
+        "orientation": { "type": "string", "enum": ["Portrait", "Landscape"] },
+        "classLabels": { "type": "array" },
+        "sessionIds": { "type": "array" },
+        "dateColumns": { "type": "array" },
+        "barcodes": { "type": "array" },
+        "memberIds": { "type": "array" },
+        "showClassCol": { "type": "boolean" },
+        "includeNotesCol": { "type": "boolean" },
+        "extraBlankCols": { "type": "number" },
+        "showLeftBarcode": { "type": "boolean" },
+        "showRightBarcode": { "type": "boolean" },
+        "showCornerMarks": { "type": "boolean" },
+        "splitByClass": { "type": "boolean" },
+        "groupByGender": { "type": "boolean" },
+        "signatories": { "type": "array" },
+        "pagesSnapshot": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ekskulId", "periodId", "finalizedAt", "title", "schoolName", "yearLabel", "monthLabel", "paperSize", "orientation", "classLabels", "sessionIds", "dateColumns", "barcodes", "memberIds", "createdAt", "updatedAt"]
+    },
+    "EkskulConfig": {
+      "title": "EkskulConfig",
+      "description": "Per-extracurricular column layout and print signatory configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberColumns": { "type": "array" },
+        "signatories": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Root workspace metadata and preferences owned by the signed-in user."
+    },
+    "/users/{userId}/periods/{periodId}": {
+      "schema": { "$ref": "#/entities/AcademicPeriod" },
+      "description": "Academic years managed by the user."
+    },
+    "/users/{userId}/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Schools managed by the user."
+    },
+    "/users/{userId}/extracurriculars/{ekskulId}": {
+      "schema": { "$ref": "#/entities/Extracurricular" },
+      "description": "Extracurricular activities managed by the user."
+    },
+    "/users/{userId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Members enrolled in extracurriculars."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TrainingSession" },
+      "description": "Training session logs."
+    },
+    "/users/{userId}/prokerItems/{prokerId}": {
+      "schema": { "$ref": "#/entities/WorkProgramItem" },
+      "description": "Annual work program timeline entries."
+    },
+    "/users/{userId}/aspects/{aspectId}": {
+      "schema": { "$ref": "#/entities/AssessmentAspect" },
+      "description": "Assessment grading aspects."
+    },
+    "/users/{userId}/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/AssessmentScore" },
+      "description": "Member aspect scores."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "Financial cashbook transactions."
+    },
+    "/users/{userId}/achievements/{achId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Student competition achievements."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportDraft" },
+      "description": "Annual report drafts."
+    },
+    "/users/{userId}/upcomingSessions/{upcomingId}": {
+      "schema": { "$ref": "#/entities/UpcomingSession" },
+      "description": "Upcoming training reminders."
+    },
+    "/users/{userId}/deadlineProkers/{deadlineId}": {
+      "schema": { "$ref": "#/entities/DeadlineProker" },
+      "description": "Work program deadline spotlights."
+    },
+    "/users/{userId}/archives/{archiveId}": {
+      "schema": { "$ref": "#/entities/ArchivedDocument" },
+      "description": "Archived report snapshots."
+    },
+    "/users/{userId}/finalizedSheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/FinalizedAttendanceSheet" },
+      "description": "Finalized attendance sheets with barcode layout snapshots."
+    },
+    "/users/{userId}/ekskulConfigs/{ekskulId}": {
+      "schema": { "$ref": "#/entities/EkskulConfig" },
+      "description": "Column layouts and print signatories per extracurricular."
+    }
+  }
+}

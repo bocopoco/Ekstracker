@@ -1,4 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth, signInWithGoogle, signOutUser } from './firebase';
+import {
+  checkWorkspaceExists,
+  fetchWorkspaceBundleOnce,
+  mergeWorkspaceBundles,
+  subscribeWorkspaceFromFirestore,
+  syncWorkspaceChanges,
+  uploadBundleToFirestore,
+  type SyncMetaCache,
+  type WorkspaceBundle,
+} from './utils/firestoreSync';
 import { AbsensiLogView } from './components/AbsensiLogView';
 import { DashboardView } from './components/DashboardView';
 import { GeneratorLaporanView } from './components/GeneratorLaporanView';
@@ -6,7 +18,7 @@ import {
   DokumentasiView,
   KeuanganPrestasiView,
 } from './components/KeuanganPrestasiView';
-import { Layout } from './components/Layout';
+import { Layout, type CloudSyncStatus, type LayoutAuthUser } from './components/Layout';
 import { PenilaianView } from './components/PenilaianView';
 import { ProgramKerjaView } from './components/ProgramKerjaView';
 import {
@@ -77,6 +89,7 @@ const PAGE_TITLES: Record<NavRoute, string> = {
 };
 
 const STORAGE_KEY = 'ekskulpro_state_v3';
+const LAST_SYNCED_UID_KEY = 'extracker_last_synced_uid';
 const ATTENDANCE_CYCLE: AttendanceCode[] = ['H', 'S', 'I', 'A'];
 
 const PROKER_MONTH_KEYS: ProkerMonthKey[] = [
@@ -361,6 +374,14 @@ function createReportScaffold(
 }
 
 export default function App() {
+  const [hadSavedLocalOnBoot] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== null;
+    } catch {
+      return false;
+    }
+  });
+
   const [initialNormalized] = useState(() =>
     normalizeAcademicBundle({
       periods: loadSaved('periods', INITIAL_PERIODS),
@@ -427,6 +448,231 @@ export default function App() {
   >(() => loadSaved('signatoriesByEkskul', {}));
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('local');
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+  const [syncConflict, setSyncConflict] = useState<{
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    cloudBundle: WorkspaceBundle;
+  } | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
+
+  const syncMetaRef = useRef<SyncMetaCache>({
+    createdAtMap: new Map(),
+    serializedDocs: new Map(),
+    hydrated: false,
+  });
+  const unsubscribeFirestoreRef = useRef<(() => void) | null>(null);
+  const isApplyingRemoteRef = useRef(false);
+
+  const currentBundle: WorkspaceBundle = useMemo(
+    () => ({
+      profile,
+      periods,
+      activePeriodId,
+      selectedEkskulId,
+      selectedSchoolId,
+      schools,
+      extracurriculars,
+      members,
+      sessions,
+      prokerItems,
+      aspects,
+      scores,
+      transactions,
+      achievements,
+      reports,
+      upcomingSessions,
+      deadlineProkers,
+      archives,
+      memberColumnsByEkskul,
+      finalizedSheets,
+      signatoriesByEkskul,
+    }),
+    [
+      profile,
+      periods,
+      activePeriodId,
+      selectedEkskulId,
+      selectedSchoolId,
+      schools,
+      extracurriculars,
+      members,
+      sessions,
+      prokerItems,
+      aspects,
+      scores,
+      transactions,
+      achievements,
+      reports,
+      upcomingSessions,
+      deadlineProkers,
+      archives,
+      memberColumnsByEkskul,
+      finalizedSheets,
+      signatoriesByEkskul,
+    ]
+  );
+
+  const latestBundleRef = useRef<WorkspaceBundle>(currentBundle);
+  latestBundleRef.current = currentBundle;
+
+  const applyBundleToState = useCallback((bundle: WorkspaceBundle) => {
+    isApplyingRemoteRef.current = true;
+    const norm = normalizeAcademicBundle({
+      periods: bundle.periods,
+      activePeriodId: bundle.activePeriodId,
+      members: bundle.members,
+      sessions: bundle.sessions,
+      prokerItems: bundle.prokerItems,
+      aspects: bundle.aspects,
+      transactions: bundle.transactions,
+      achievements: bundle.achievements,
+      reports: bundle.reports,
+      upcomingSessions: bundle.upcomingSessions,
+      deadlineProkers: bundle.deadlineProkers,
+      archives: bundle.archives,
+      finalizedSheets: bundle.finalizedSheets,
+    });
+    setProfile(bundle.profile);
+    setPeriods(norm.periods);
+    setActivePeriodId(norm.activePeriodId);
+    setSchools(bundle.schools);
+    setExtracurriculars(bundle.extracurriculars);
+    setSelectedSchoolId(bundle.selectedSchoolId || 'all');
+    const validEkskul = bundle.extracurriculars.some(
+      (e) => e.id === bundle.selectedEkskulId
+    );
+    setSelectedEkskulId(
+      validEkskul ? bundle.selectedEkskulId : bundle.extracurriculars[0]?.id ?? ''
+    );
+    setMembers(norm.members);
+    setSessions(norm.sessions);
+    setProkerItems(norm.prokerItems);
+    setAspects(norm.aspects);
+    setScores(bundle.scores);
+    setTransactions(norm.transactions);
+    setAchievements(norm.achievements);
+    setReports(norm.reports);
+    setUpcomingSessions(norm.upcomingSessions);
+    setDeadlineProkers(norm.deadlineProkers);
+    setArchives(norm.archives);
+    setMemberColumnsByEkskul(bundle.memberColumnsByEkskul ?? {});
+    setFinalizedSheets(norm.finalizedSheets);
+    setSignatoriesByEkskul(bundle.signatoriesByEkskul ?? {});
+  }, []);
+
+  const attachLiveSubscription = useCallback(
+    (uid: string) => {
+      unsubscribeFirestoreRef.current?.();
+      unsubscribeFirestoreRef.current = subscribeWorkspaceFromFirestore(
+        uid,
+        syncMetaRef.current,
+        (remoteBundle) => {
+          applyBundleToState(remoteBundle);
+          setSyncStatus('synced');
+        },
+        (err) => {
+          setSyncStatus('error');
+          setFatalError(err);
+        }
+      );
+    },
+    [applyBundleToState]
+  );
+
+  useEffect(() => {
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      unsubscribeFirestoreRef.current?.();
+      unsubscribeFirestoreRef.current = null;
+      syncMetaRef.current = {
+        createdAtMap: new Map(),
+        serializedDocs: new Map(),
+        hydrated: false,
+      };
+      setFirebaseUser(user);
+      setAuthReady(true);
+
+      if (!user) {
+        setSyncStatus('local');
+        setSyncConflict(null);
+        return;
+      }
+
+      if (!user.emailVerified) {
+        setSyncStatus('error');
+        setToastMessage('Akun Google Anda belum terverifikasi untuk sinkronisasi cloud.');
+        return;
+      }
+
+      setSyncStatus('syncing');
+      try {
+        const exists = await checkWorkspaceExists(user.uid);
+        if (!exists) {
+          await uploadBundleToFirestore(
+            user.uid,
+            latestBundleRef.current,
+            syncMetaRef.current,
+            user.email,
+            user.displayName,
+            false
+          );
+          try {
+            localStorage.setItem(LAST_SYNCED_UID_KEY, user.uid);
+          } catch {
+            // ignore storage errors
+          }
+          attachLiveSubscription(user.uid);
+          setToastMessage('Seluruh data lokal berhasil diunggah dan tersinkronisasi.');
+          return;
+        }
+
+        let lastSyncedUid: string | null = null;
+        try {
+          lastSyncedUid = localStorage.getItem(LAST_SYNCED_UID_KEY);
+        } catch {
+          lastSyncedUid = null;
+        }
+
+        if (!hadSavedLocalOnBoot || lastSyncedUid === user.uid) {
+          try {
+            localStorage.setItem(LAST_SYNCED_UID_KEY, user.uid);
+          } catch {
+            // ignore storage errors
+          }
+          attachLiveSubscription(user.uid);
+        } else {
+          const cloudBundle = await fetchWorkspaceBundleOnce(
+            user.uid,
+            syncMetaRef.current
+          );
+          if (!cloudBundle) {
+            attachLiveSubscription(user.uid);
+            return;
+          }
+          setSyncStatus('conflict');
+          setSyncConflict({
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+            cloudBundle,
+          });
+        }
+      } catch (err) {
+        setSyncStatus('error');
+        setFatalError(err instanceof Error ? err : new Error(String(err)));
+      }
+    });
+
+    return () => {
+      unsubAuth();
+      unsubscribeFirestoreRef.current?.();
+    };
+  }, [attachLiveSubscription, hadSavedLocalOnBoot]);
 
   useEffect(() => {
     if (schools.length === 0) {
@@ -509,62 +755,161 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          profile,
-          periods,
-          activePeriodId,
-          selectedEkskulId,
-          schools,
-          extracurriculars,
-          members,
-          sessions,
-          prokerItems,
-          aspects,
-          scores,
-          transactions,
-          achievements,
-          reports,
-          upcomingSessions,
-          deadlineProkers,
-          archives,
-          memberColumnsByEkskul,
-          finalizedSheets,
-          signatoriesByEkskul,
-        })
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentBundle));
     } catch {
       // ignore storage quota issues
     }
-  }, [
-    profile,
-    periods,
-    activePeriodId,
-    selectedEkskulId,
-    schools,
-    extracurriculars,
-    members,
-    sessions,
-    prokerItems,
-    aspects,
-    scores,
-    transactions,
-    achievements,
-    reports,
-    upcomingSessions,
-    deadlineProkers,
-    archives,
-    memberColumnsByEkskul,
-    finalizedSheets,
-    signatoriesByEkskul,
-  ]);
+  }, [currentBundle]);
+
+  useEffect(() => {
+    if (
+      !authReady ||
+      !firebaseUser ||
+      !firebaseUser.emailVerified ||
+      syncStatus === 'conflict' ||
+      !syncMetaRef.current.hydrated
+    ) {
+      return;
+    }
+    if (isApplyingRemoteRef.current) {
+      isApplyingRemoteRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      try {
+        setSyncStatus('syncing');
+        await syncWorkspaceChanges(
+          firebaseUser.uid,
+          latestBundleRef.current,
+          syncMetaRef.current,
+          firebaseUser.email,
+          firebaseUser.displayName
+        );
+        setSyncStatus('synced');
+      } catch (err) {
+        setSyncStatus('error');
+        setFatalError(err instanceof Error ? err : new Error(String(err)));
+      }
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [authReady, firebaseUser, currentBundle, syncStatus]);
 
   useEffect(() => {
     if (!toastMessage) return;
     const timer = window.setTimeout(() => setToastMessage(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
+
+  const handleSignInGoogle = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
+        return;
+      }
+      setToastMessage('Gagal masuk dengan akun Google. Silakan coba lagi.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      unsubscribeFirestoreRef.current?.();
+      unsubscribeFirestoreRef.current = null;
+      await signOutUser();
+      setToastMessage('Anda keluar dari akun Google. Data tetap tersimpan di perangkat ini.');
+    } catch {
+      setToastMessage('Gagal keluar dari akun Google.');
+    }
+  };
+
+  const handleSyncNow = async () => {
+    if (!firebaseUser) return;
+    try {
+      setSyncStatus('syncing');
+      if (!syncMetaRef.current.hydrated) {
+        await uploadBundleToFirestore(
+          firebaseUser.uid,
+          latestBundleRef.current,
+          syncMetaRef.current,
+          firebaseUser.email,
+          firebaseUser.displayName,
+          false
+        );
+        attachLiveSubscription(firebaseUser.uid);
+      } else {
+        await syncWorkspaceChanges(
+          firebaseUser.uid,
+          latestBundleRef.current,
+          syncMetaRef.current,
+          firebaseUser.email,
+          firebaseUser.displayName
+        );
+      }
+      setSyncStatus('synced');
+      setToastMessage('Data berhasil disinkronkan ke cloud.');
+    } catch (err) {
+      setSyncStatus('error');
+      setFatalError(err instanceof Error ? err : new Error(String(err)));
+    }
+  };
+
+  const handleResolveConflict = async (mode: 'merge' | 'cloud' | 'local') => {
+    if (!syncConflict) return;
+    setResolvingConflict(true);
+    try {
+      const { uid, email, displayName, cloudBundle } = syncConflict;
+      if (mode === 'merge') {
+        const merged = mergeWorkspaceBundles(latestBundleRef.current, cloudBundle);
+        applyBundleToState(merged);
+        await uploadBundleToFirestore(
+          uid,
+          merged,
+          syncMetaRef.current,
+          email,
+          displayName,
+          false
+        );
+        setToastMessage('Data perangkat ini dan data cloud berhasil digabungkan.');
+      } else if (mode === 'cloud') {
+        applyBundleToState(cloudBundle);
+        setToastMessage('Data dari akun cloud Google berhasil dimuat.');
+      } else {
+        await uploadBundleToFirestore(
+          uid,
+          latestBundleRef.current,
+          syncMetaRef.current,
+          email,
+          displayName,
+          true
+        );
+        setToastMessage('Data perangkat ini berhasil diunggah ke cloud.');
+      }
+      try {
+        localStorage.setItem(LAST_SYNCED_UID_KEY, uid);
+      } catch {
+        // ignore storage errors
+      }
+      setSyncConflict(null);
+      attachLiveSubscription(uid);
+    } catch (err) {
+      setSyncStatus('error');
+      setFatalError(err instanceof Error ? err : new Error(String(err)));
+    } finally {
+      setResolvingConflict(false);
+    }
+  };
+
+  const layoutAuthUser: LayoutAuthUser | null = firebaseUser
+    ? {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        displayName: firebaseUser.displayName,
+        photoURL: firebaseUser.photoURL,
+      }
+    : null;
 
   const activePeriod = useMemo(
     () => periods.find((p) => p.id === activePeriodId) ?? periods[0],
@@ -1275,6 +1620,10 @@ export default function App() {
     setActiveRoute('dokumentasi');
   };
 
+  if (fatalError) {
+    throw fatalError;
+  }
+
   return (
     <>
       <Layout
@@ -1290,6 +1639,11 @@ export default function App() {
         draftReports={draftReports}
         onOpenReport={openReport}
         profile={profile}
+        authUser={layoutAuthUser}
+        authReady={authReady}
+        syncStatus={syncStatus}
+        onSignInGoogle={handleSignInGoogle}
+        onSignOut={handleSignOut}
       >
         {activeRoute === 'dashboard' && (
           <DashboardView
@@ -1560,10 +1914,84 @@ export default function App() {
             onExportFullJson={handleExportFullJson}
             onImportFullJson={handleImportFullJson}
             onClearDummyData={handleClearDummyData}
+            authUser={layoutAuthUser}
+            syncStatus={syncStatus}
+            onSignInGoogle={handleSignInGoogle}
+            onSignOut={handleSignOut}
+            onSyncNow={handleSyncNow}
             onNotify={setToastMessage}
           />
         )}
       </Layout>
+
+      {syncConflict && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-gutter-md no-print"
+        >
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md shadow-xl">
+            <div className="flex items-center gap-gutter-sm text-light-primary">
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                cloud_sync
+              </span>
+              <h2 className="font-headline text-title-lg text-light-on-surface">
+                Ditemukan Data Lokal &amp; Data Cloud
+              </h2>
+            </div>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Akun Google <span className="font-medium text-light-on-surface">{syncConflict.email ?? syncConflict.uid}</span> sudah memiliki data tersimpan di cloud, dan perangkat ini juga memiliki data lokal. Pilih cara sinkronisasi agar data Anda tidak hilang:
+            </p>
+            <div className="grid grid-cols-2 gap-gutter-sm text-sm bg-light-surface-container-low p-gutter-sm rounded border border-light-outline-variant">
+              <span className="text-light-on-surface-variant">Data Perangkat Ini</span>
+              <span className="font-medium tabular-nums">
+                {schools.length} sekolah, {extracurriculars.length} ekskul, {members.length} anggota
+              </span>
+              <span className="text-light-on-surface-variant">Data Cloud Google</span>
+              <span className="font-medium tabular-nums">
+                {syncConflict.cloudBundle.schools.length} sekolah,{' '}
+                {syncConflict.cloudBundle.extracurriculars.length} ekskul,{' '}
+                {syncConflict.cloudBundle.members.length} anggota
+              </span>
+            </div>
+            <div className="flex flex-col gap-gutter-xs pt-1">
+              <button
+                type="button"
+                disabled={resolvingConflict}
+                onClick={() => handleResolveConflict('merge')}
+                className="w-full px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md text-left flex items-center justify-between disabled:opacity-60"
+              >
+                <span>Gabungkan Data Lokal &amp; Cloud (Disarankan)</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  merge
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={resolvingConflict}
+                onClick={() => handleResolveConflict('cloud')}
+                className="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-left flex items-center justify-between disabled:opacity-60"
+              >
+                <span>Gunakan Data Cloud (Ganti data perangkat ini)</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  cloud_download
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={resolvingConflict}
+                onClick={() => handleResolveConflict('local')}
+                className="w-full px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary font-label text-label-md text-left flex items-center justify-between disabled:opacity-60"
+              >
+                <span>Unggah Data Perangkat Ini (Timpa data cloud)</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  cloud_upload
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toastMessage && (
         <div
